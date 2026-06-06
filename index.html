@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>국악 미스터리 방탈출 : 10개의 유기적인 미궁 (완전판)</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background-color: #151713;
+        font-family: 'Georgia', 'Malgun Gothic', serif;
+        color: #c4ba94;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        user-select: none;
+    }
+
+    h1 {
+        font-size: 22px;
+        letter-spacing: 3px;
+        color: #9c9168;
+        margin-bottom: 5px;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.6);
+    }
+
+    .sub-text {
+        font-size: 13px;
+        color: #6e6750;
+        margin-bottom: 15px;
+    }
+
+    #game-container {
+        display: flex;
+        gap: 15px;
+    }
+
+    /* 메인 무대 방 */
+    #room {
+        position: relative;
+        width: 850px;
+        height: 550px;
+        border: 10px solid #241f1a;
+        box-shadow: inset 0 0 100px rgba(0,0,0,0.9), 0 10px 30px rgba(0,0,0,0.7);
+        overflow: hidden;
+        transition: background 0.6s ease;
+    }
+
+    #room-indicator {
+        position: absolute;
+        top: 15px;
+        left: 20px;
+        background: rgba(0,0,0,0.8);
+        padding: 6px 16px;
+        border: 1px solid #3d4235;
+        border-radius: 3px;
+        font-size: 12px;
+        color: #b3a274;
+        font-weight: bold;
+        letter-spacing: 1px;
+        z-index: 5;
+    }
+
+    /* 오른쪽 인벤토리 바 */
+    #inventory {
+        width: 120px;
+        height: 550px;
+        background-color: #0e100c;
+        border: 10px solid #241f1a;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 15px;
+        box-sizing: border-box;
+        gap: 8px;
+    }
+
+    .inv-title {
+        font-size: 11px;
+        color: #4b5240;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 2px;
+    }
+
+    .inv-slot {
+        width: 85px;
+        height: 68px;
+        background-color: #191c15;
+        border: 2px solid #282d22;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: #b3a274;
+        text-align: center;
+        border-radius: 4px;
+        line-height: 1.3;
+        cursor: default;
+    }
+
+    .has-item {
+        border: 2px dashed #bfa34c !important;
+        background-color: #332d19 !important;
+        cursor: pointer !important;
+        animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(191,163,76,0.4); }
+        70% { box-shadow: 0 0 0 6px rgba(191,163,76,0); }
+        100% { box-shadow: 0 0 0 0 rgba(191,163,76,0); }
+    }
+
+    /* 오브젝트 공통 */
+    .object {
+        position: absolute;
+        cursor: pointer;
+        transition: transform 0.2s, filter 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .object:hover {
+        transform: scale(1.05);
+        filter: brightness(1.2) drop-shadow(0 0 12px rgba(224,204,146,0.5));
+    }
+
+    /* 하단 메시지 창 */
+    #msg-box {
+        width: 985px;
+        background-color: #0b0c09;
+        border: 3px solid #241f1a;
+        margin-top: 15px;
+        padding: 15px;
+        box-sizing: border-box;
+        min-height: 65px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        color: #999071;
+        letter-spacing: 0.5px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        text-align: center;
+    }
+
+    /* 모달 팝업 */
+    .modal {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        z-index: 10;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .modal-content {
+        background: #1c2016;
+        border: 4px solid #333a2a;
+        padding: 25px;
+        width: 480px;
+        text-align: left;
+        box-shadow: 0 0 30px rgba(0,0,0,0.7);
+        position: relative;
+    }
+
+    .modal-title {
+        font-size: 16px;
+        color: #ded4b4;
+        margin-bottom: 12px;
+        border-bottom: 1px solid #333a2a;
+        padding-bottom: 8px;
+        font-weight: bold;
+    }
+
+    .modal-q {
+        font-size: 13px;
+        color: #b5aa84;
+        margin-bottom: 18px;
+        line-height: 1.6;
+    }
+
+    .options-container {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-bottom: 15px;
+    }
+
+    .opt-btn {
+        background: #131610;
+        border: 1px solid #333a2a;
+        color: #a39874;
+        padding: 10px;
+        text-align: left;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.2s;
+    }
+    .opt-btn:hover {
+        background: #272e20;
+        color: #fff;
+    }
+
+    .input-code {
+        width: 100%;
+        padding: 10px;
+        background: #131610;
+        border: 1px solid #333a2a;
+        color: #fff;
+        font-size: 16px;
+        letter-spacing: 3px;
+        text-align: center;
+        box-sizing: border-box;
+        margin-bottom: 15px;
+    }
+
+    .action-btn {
+        background: #333a2a;
+        color: #fff;
+        border: none;
+        padding: 11px 20px;
+        cursor: pointer;
+        width: 100%;
+        font-size: 13px;
+    }
+    .action-btn:hover { background: #444e39; }
+
+    .close-popup {
+        position: absolute;
+        top: 10px; right: 15px;
+        font-size: 22px; color: #6e6750;
+        cursor: pointer;
+    }
+    .close-popup:hover { color: #fff; }
+</style>
+</head>
+<body>
+
+<h1>THE GUGAK LABYRINTH : 10 MYSTERIES</h1>
+<div class="sub-text">소리와 기억이 뒤엉킨 10개의 유기적인 차원을 돌파하십시오.</div>
+
+<div id="game-container">
+    <div id="room">
+        <div id="room-indicator">LOADING...</div>
+        <div id="room-objects-zone"></div>
+    </div>
+
+    <!-- 인벤토리 구조 -->
+    <div id="inventory">
+        <div class="inv-title">Clues</div>
+        <div class="inv-slot" id="slot1">-</div>
+        <div class="inv-slot" id="slot2">-</div>
+        <div class="inv-slot" id="slot3">-</div>
+        <div class="inv-slot" id="slot4">-</div>
+        <div class="inv-title" style="margin-top:10px;">Item</div>
+        <div class="inv-slot" id="item-slot">Empty</div>
+    </div>
+</div>
+
+<div id="msg-box">게임 초기화 중...</div>
+
+<!-- 모달 팝업 -->
+<div id="quizModal" class="modal">
+    <div class="modal-content">
+        <span class="close-popup" onclick="closeModal()">&times;</span>
+        <div id="modal-title" class="modal-title">-</div>
+        <div id="modal-q" class="modal-q">-</div>
+        <div id="modal-options" class="options-container"></div>
+        <div id="modal-input-zone" style="display:none;">
+            <input type="text" id="escape-code-input" class="input-code">
+            <button class="action-btn" id="modal-submit-btn">작동</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentRoom = 1;
+let currentActiveKey = "";
+let hasSpecialItem = false; 
+let inventoryStatus = { obj1: false, obj2: false, obj3: false, obj4: false };
+
+const msgBox = document.getElementById("msg-box");
+const roomIndicator = document.getElementById("room-indicator");
+const roomObjectsZone = document.getElementById("room-objects-zone");
+const roomContainer = document.getElementById("room");
+const itemSlot = document.getElementById("item-slot");
+
+// 10개 미궁 방의 데이터 테이블
+const roomDesigns = {
+    1: {
+        name: "ROOM 1 : 이끼 낀 서재 (장단의 기초)",
+        bg: "linear-gradient(to bottom, #2b3024 0%, #1c2017 100%)",
+        escapeType: "DIAL_LOCK", // 다이얼 자물쇠 번호 입력형
+        answer: "3816",
+        html: `
+            <div class="object" style="left:380px; top:60px; font-size:50px;" onclick="openQuiz('obj1')">👤</div>
+            <div class="object" style="left:120px; top:360px; font-size:60px;" onclick="openQuiz('obj2')">🥁</div>
+            <div class="object" style="left:400px; top:420px; width:60px; height:40px; background:#471c1c; border:2px solid #220a0a;" onclick="openQuiz('obj3')"></div>
+            <div class="object" style="left:150px; top:90px; font-size:50px;" onclick="openQuiz('obj4')">👺</div>
+            <div class="object" id="gate-1" style="left:680px; top:220px; width:120px; height:240px; background:#2b1b11; border:4px solid #140d08;" onclick="triggerExitMechanism()">
+                <div style="position:absolute; top:110px; left:50px; font-size:18px;">🔒</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "노인의 초상화", q: "초상화 속 눈동자가 움직이며 속삭입니다.<br>'우리 국악은 서양과 달리 호흡의 길이를 기준으로 삼는 음악적 틀이 존재한다. 이 리듬의 단위를 무엇이라 하는가?'", options: [{text:"1. 메트로놈 마디", correct:false},{text:"2. 장단", correct:true}], successMsg: "그림 뒤편벽에 숫자 '3'이 나타납니다.", txt: "초상화:【3】" },
+            obj2: { title: "낡은 장구", q: "장구의 가죽을 튕기자 소리가 납니다.<br>'민요에 널리 쓰이는 흥겨운 세 박자 구조의 대표적 장단(덩-덕쿵덕-쿵덕)은?'", options: [{text:"1. 세마치장단", correct:true},{text:"2. 휘모리장단", correct:false}], successMsg: "장구 통 밑바닥에 숫자 '8'이 새겨집니다.", txt: "장구:【8】" },
+            obj3: { title: "붉은 표지의 고서", q: "서적의 첫 장에 혈흔 묻은 글귀가 보입니다.<br>'말의 조각들을 장단과 리듬의 뼈대 위에 촘촘히 배정하여 얹어 부르는 국악의 독특한 말붙이기 기법은?'", options: [{text:"1. 말붙임새", correct:true},{text:"2. 시조창법", correct:false}], successMsg: "종이가 그을리며 숫자 '1'이 도드라집니다.", txt: "고서:【1】" },
+            obj4: { title: "하회탈", q: "탈이 비웃듯 턱을 까딱입니다.<br>'연주 도중 고수나 관객이 흥을 극대화하기 위해 던지는 감탄사(얼씨구, 좋다 등)를 무엇이라 하는가?'", options: [{text:"1. 매김 가락", correct:false},{text:"2. 추임새", correct:true}], successMsg: "탈의 입안에 숫자 '6'이 각인되어 있습니다.", txt: "탈:【6】" }
+        }
+    },
+    2: {
+        name: "ROOM 2 : 어두운 대청마루 (민요와 악기)",
+        bg: "linear-gradient(to bottom, #33211a 0%, #1a100c 100%)",
+        escapeType: "USE_ITEM", // 황금열쇠 획득 후 문 클릭형
+        html: `
+            <div class="object" style="left:370px; top:50px; font-size:45px;" onclick="openQuiz('obj1')">👁️</div>
+            <div class="object" style="left:80px; top:370px; width:200px; height:40px; background:#52331c; color:#a6825e; font-size:10px;" onclick="openQuiz('obj2')">═════════</div>
+            <div class="object" style="left:420px; top:400px; font-size:55pxKey">🏺</div>
+            <div class="object" style="left:170px; top:110px; font-size:45px; transform:rotate(25deg);" onclick="openQuiz('obj4')">🎋</div>
+            <div class="object" id="gate-2" style="left:680px; top:220px; width:110px; height:240px; background:#181c1f; border:5px solid #0b0d0f;" onclick="triggerExitMechanism()">
+                <div style="position:absolute; top:110px; left:45px; font-size:20px;">🗝️</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "녹슨 청동거울", q: "거울 속 안개가 걷힙니다.<br>'황해도와 평안도 민요로, 콧소리를 섞어 쓰고 애처로운 가락이 특징인 민요 권역은?'", options: [{text:"1. 남도 민요", correct:false},{text:"2. 서도 민요", correct:true}], successMsg: "거울 표면에 글자 '가'가 서려납니다.", txt: "거울:【가】" },
+            obj2: { title: "오동나무 가야금", q: "명주실 명줄을 만지자 공명합니다.<br>'우리나라 전통 현악기인 가야금의 표준적인 기본 줄 수는 몇 개인가?'", options: [{text:"1. 12줄", correct:true},{text:"2. 6줄", correct:false}], successMsg: "안족 밑바닥에 글자 '야'가 적혀있습니다.", txt: "가야금:【야】" },
+            obj3: { title: "투박한 옹기", q: "항아리 내부에서 소리가 울립니다.<br>'한 사람이 앞소리를 독창으로 부르면 무리가 후렴구를 합창으로 받는 국악 가창 형식은?'", options: [{text:"1. 메기고 받는 형식", correct:true},{text:"2. 연창 형식", correct:false}], successMsg: "항아리 안쪽 벽에 글자 '금'이 새겨져 있습니다.", txt: "옹기:【금】" },
+            obj4: { title: "대나무 대금", q: "대나무의 갈대청이 파르르 떱니다.<br>'부녀자들이 대형을 이루어 둥글게 원을 그리며 도는 강강술래 같은 전통 신체 표현의 연주 기준은?'", options: [{text:"1. 장단의 호흡과 빠르기", correct:true},{text:"2. 지휘자의 박자 손짓", correct:false}], successMsg: "마디 사이에 글자 '키'가 보입니다.", txt: "대금:【키】" }
+        }
+    },
+    3: {
+        name: "ROOM 3 : 지하 석굴 (토리와 토크)",
+        bg: "linear-gradient(to bottom, #1d2226 0%, #0d1012 100%)",
+        escapeType: "FREE_PASS", // 조건 만족시 즉시 장치 클릭 탈출형
+        html: `
+            <div class="object" style="left:390px; top:80px; font-size:45px;" onclick="openQuiz('obj1')">💀</div>
+            <div class="object" style="left:120px; top:360px; font-size:50px;" onclick="openQuiz('obj2')">🟡</div>
+            <div class="object" style="left:190px; top:-10px; width:8px; height:160px; background:#614d36;" onclick="openQuiz('obj3')"></div>
+            <div class="object" style="left:410px; top:430px; width:80px; height:55px; background:#383c3e; border:2px solid #1a1c1d;" onclick="openQuiz('obj4')"></div>
+            <div class="object" id="gate-3" style="left:650px; top:330px; width:140px; height:120px; background:#1c140e; border:4px dashed #33251a;" onclick="triggerExitMechanism()">
+                <div style="font-size:32px; text-align:center; margin-top:35px;">🕳️</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "말라붙은 해골", q: "턱뼈가 딱딱거리며 묻습니다.<br>'남도 민요(진도아리랑 등)의 특징인 떠는 소리, 꺾는 소리를 품어 슬프고 극적인 느낌을 주는 토토리는?'", options: [{text:"1. 육자배기조", correct:true},{text:"2. 수심가조", correct:false}], successMsg: "해골이 입에서 숫자 조각 '3'을 떨어뜨립니다.", txt: "해골:【3】" },
+            obj2: { title: "빛바랜 꽹과리", q: "놋쇠를 치자 석굴이 웅웅 울립니다.<br>'사물놀이 악기 중 천둥을 상징하며, 전체 호흡과 빠르기를 밀고 당기며 지휘하는 악기는?'", options: [{text:"1. 징", correct:false},{text:"2. 꽹과리", correct:true}], successMsg: "손잡이 끈에 숫자 '0'이 보입니다.", txt: "꽹과리:【0】" },
+            obj3: { title: "낡은 밧줄 트랩", q: "줄을 당기자 벽 틈에서 쪽지가 내려옵니다.<br>'인간 다리를 만들어 그 위를 걸어가는 전통 전래놀이는?'", options: [{text:"1. 놋다리밟기", correct:true},{text:"2. 고싸움", correct:false}], successMsg: "쪽지에 숫자 '2'가 기록되어 있습니다.", txt: "밧줄:【2】" },
+            obj4: { title: "이끼 낀 비석", q: "비석의 글씨가 붉게 빛납니다.<br>'세종대왕이 창안한 악보로, 정(井)자 칸 속에 음의 고저와 길이를 함께 시각화한 최초의 유량악보는?'", options: [{text:"1. 정간보", correct:true},{text:"2. 합자보", correct:false}], successMsg: "비석 밑단에 숫자 '4'가 돌출됩니다.", txt: "비석:【4】" }
+        }
+    },
+    4: {
+        // [컨셉 변경] 무녀의 사당 -> 흐느끼는 대나무 숲
+        name: "ROOM 4 : 흐느끼는 대나무 숲 (소리와 울림)",
+        bg: "linear-gradient(to bottom, #112419 0%, #050d09 100%)",
+        escapeType: "SPELL_ENTRY", // 주문 타이핑 입력형
+        html: `
+            <div class="object" style="left:120px; top:80px; font-size:70px; color:#1e3d2b;" onclick="openQuiz('obj1')">🎋</div>
+            <div class="object" style="left:380px; top:350px; font-size:45px;" onclick="openQuiz('obj2')">🪘</div>
+            <div class="object" style="left:160px; top:390px; font-size:40px;" onclick="openQuiz('obj3')">🪹</div>
+            <div class="object" style="left:400px; top:120px; font-size:45px;" onclick="openQuiz('obj4')">🐦</div>
+            <div class="object" id="gate-4" style="left:670px; top:200px; width:120px; height:260px; background:repeating-linear-gradient(45deg, #16241c, #16241c 10px, #0b140f 10px, #0b140f 20px); border:3px solid #233b2d;" onclick="triggerExitMechanism()">
+                <div style="font-size:12px; text-align:center; color:#4ea671; margin-top:100px; font-weight:bold;">竹林의 결계</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "피 흘리는 대나무", q: "대나무 줄기 틈새로 바람이 흐느끼며 질문합니다.<br>'국악에서 자진모리나 휘모리처럼 빠른 장단 구조 속에 가사를 얹을 때 발생하는 말붙임새의 일반적 특징은?'", options: [{text:"1. 한 박에 많은 글자를 촘촘히 몰아 붙인다", correct:true},{text:"2. 한 글자를 최대한 길게 늘어뜨린다", correct:false}], successMsg: "바람 소리가 단서 【 얼 】을 전합니다.", txt: "대나무:【얼】" },
+            obj2: { title: "진흙에 묻힌 소리북", q: "가죽이 축축하게 젖어있습니다.<br>'판소리 무대에서 소리꾼의 노래 대목마다 에너지를 주며 무대와 객석의 벽을 허무는 추임새의 궁극적 역할은?'", options: [{text:"1. 창자의 고저음 오류를 잡아냄", correct:false},{text:"2. 관객과 소리꾼의 소통과 흥을 유도함", correct:true}], successMsg: "북통 안쪽에서 단서 【 씨 】 가 보입니다.", txt: "소리북:【씨】" },
+            obj3: { title: "버려진 새둥지", q: "둥지 안에 마른 짚잎들이 엉켜있습니다.<br>'메기고 받는 형식에서 선창을 맡은 '메기는 소리꾼'이 가지는 핵심적인 음악적 특징은 무엇인가?'", options: [{text:"1. 가창자의 재량에 따라 가사와 가락을 바꿀 수 있다", correct:true},{text:"2. 무조건 악보 그대로 고정해서 불러야 한다", correct:false}], successMsg: "둥지 바닥 쪽지에 단서 【 구 】 가 적혀있습니다.", txt: "새둥지:【구】" },
+            obj4: { title: "눈이 먼 파랑새", q: "새가 지저귀며 수수께끼를 냅니다.<br>'가면극(탈춤) 등에서 인물이 무대에 등장할 때, 거친 신체 연희를 유도하기 위해 연주하는 전통 관현악 편성은?'", options: [{text:"1. 삼현육각", correct:true},{text:"2. 종묘제례악 체계", correct:false}], successMsg: "새의 깃털 밑에서 단서 【 좋다 】가 나타납니다.", txt: "파랑새:【좋다】" }
+        }
+    },
+    5: {
+        name: "ROOM 5 : 호수의 은신처 (국악 총론)",
+        bg: "linear-gradient(to bottom, #162623 0%, #080f0d 100%)",
+        escapeType: "DIAL_LOCK",
+        answer: "5729",
+        html: `
+            <div class="object" style="left:380px; top:60px; width:110px; height:140px; background:#0b1210; border:4px double #43635b; font-size:40px;" onclick="openQuiz('obj1')">🖼️</div>
+            <div class="object" style="left:90px; top:360px; font-size:60px;" onclick="openQuiz('obj2')">📐</div>
+            <div class="object" style="left:420px; top:440px; font-size:40px;" onclick="openQuiz('obj3')">📜</div>
+            <div class="object" style="left:150px; top:110px; font-size:45px;" onclick="openQuiz('obj4')">🗿</div>
+            <div class="object" id="gate-5" style="left:680px; top:250px; width:120px; height:200px; background:#222; border:4px solid #444;" onclick="triggerExitMechanism()">
+                <div style="font-size:11px; text-align:center; margin-top:80px; color:#aaa;">PULL CONSOLE</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "물에 잠긴 액자", q: "액자에서 물줄기가 흐릅니다.<br>'거문고를 개량하여 고구려 음악의 기틀을 닦은 삼국시대의 악성은 누구인가?'", options: [{text:"1. 왕산악", correct:true},{text:"2. 우륵", correct:false}], successMsg: "얼룩이 숫자 '5'를 그립니다.", txt: "액자:【5】" },
+            obj2: { title: "편경 돌조각", q: "돌 조각이 맑게 울립니다.<br>'궁중 제례악에 쓰이며, 두께가 다른 16개의 돌을 매달아 연주하는 유율 타악기는?'", options: [{text:"1. 편종", correct:false},{text:"2. 편경", correct:true}], successMsg: "돌 표면에 숫자 '7'이 각인됩니다.", txt: "편경:【7】" },
+            obj3: { title: "왕실 비급", q: "가죽 두루마리가 펼쳐집니다.<br>'판소리 반주에서 고수가 장단을 칠 때 사용하는 북의 두 가죽 부위 명칭은?'", options: [{text:"1. 궁편과 채편", correct:true},{text:"2. 울림통과 울림판", correct:false}], successMsg: "여백에 숫자 '2'가 보입니다.", txt: "비급:【2】" },
+            obj4: { title: "이끼 낀 석상", q: "석상이 진동합니다.<br>'경기 민요(창부타령 등)의 대표적인 선율적 양식과 음조 구성을 뜻하는 학술 용어는?'", options: [{text:"1. 경토리", correct:true},{text:"2. 메나리조", correct:false}], successMsg: "이마에 숫자 '9'가 뚫립니다.", txt: "석상:【9】" }
+        }
+    },
+    6: {
+        name: "ROOM 6 : 거울의 방 (국악의 음체계)",
+        bg: "linear-gradient(to bottom, #2b1f30 0%, #130e17 100%)",
+        escapeType: "MIRROR_REFLECT", // 거울 반사 기믹 (특정 가구 클릭형)
+        html: `
+            <div class="object" style="left:100px; top:80px; font-size:50px;" onclick="openQuiz('obj1')">🪞</div>
+            <div class="object" style="left:380px; top:200px; font-size:55px;" onclick="openQuiz('obj2')">🔮</div>
+            <div class="object" style="left:150px; top:380px; font-size:45px;" onclick="openQuiz('obj3')">🕯️</div>
+            <div class="object" style="left:400px; top:420px; font-size:45px;" onclick="openQuiz('obj4')">📐</div>
+            <div class="object" id="gate-6" style="left:680px; top:220px; width:110px; height:240px; background:#1b1522; border:4px solid #4a154b;" onclick="triggerExitMechanism()">
+                <div style="font-size:12px; text-align:center; margin-top:110px; color:#d9a3e6;">거울의 틈새</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "깨진 거울", q: "거울 조각이 빛을 반사합니다.<br>'서양 음악의 1옥타브 12음보에 대응하는 국악의 12개 기본 음을 무엇이라 부르는가?'", options: [{text:"1. 12율명", correct:true},{text:"2. 12시조", correct:false}], successMsg: "거울이 빛을 굴절시켜 오른쪽 벽면의 비밀 스위치를 밝힙니다.", txt: "거울:【완료】" },
+            obj2: { title: "수정구슬", q: "구슬 속에 안개가 소용돌이칩니다.<br>'12율명 중 가장 기준이 되는 기본 음(서양의 C# 또는 C음 부근)의 명칭은?'", options: [{text:"1. 임종", correct:false},{text:"2. 황종", correct:true}], successMsg: "구슬이 맑아지며 빛의 경로가 보정됩니다.", txt: "구슬:【완료】" },
+            obj3: { title: "검은 양초", q: "보라색 불꽃이 타오릅니다.<br>'국악 음보에서 한 옥타브 위 상음(높은음)을 표시할 때 율명 왼쪽에 붙이는 변수 기호는?'", options: [{text:"1. 삼수변(氵)", correct:true},{text:"2. 사람인변(亻)", correct:false}], successMsg: "양초가 녹으며 바닥 장치를 자극합니다.", txt: "양초:【완료】" },
+            obj4: { title: "방율관", q: "대나무 관들이 일렬로 서있습니다.<br>'국악 음보에서 한 옥타브 아래 하음(낮은음)을 표시할 때 율명 왼쪽에 붙이는 변수 기호는?'", options: [{text:"1. 두인변(彳)", correct:true},{text:"2. 가죽혁(革)", correct:false}], successMsg: "관들이 정렬되며 거울 반사 장치가 정렬됩니다.", txt: "율관:【완료】" }
+        }
+    },
+    7: {
+        name: "ROOM 7 : 종묘의 사당 (제례악과 춤)",
+        bg: "linear-gradient(to bottom, #3b1e1e 0%, #1c0b0b 100%)",
+        escapeType: "GET_PIECE", // 퍼즐 조각 아이템 획득 후 결합형
+        html: `
+            <div class="object" style="left:390px; top:50px; font-size:55px;" onclick="openQuiz('obj1')">⛩️</div>
+            <div class="object" style="left:120px; top:350px; font-size:50px;" onclick="openQuiz('obj2')">🔔</div>
+            <div class="object" style="left:410px; top:420px; font-size:45px;" onclick="openQuiz('obj3')">🪵</div>
+            <div class="object" style="left:150px; top:110px; font-size:50px;" onclick="openQuiz('obj4')">🪓</div>
+            <div class="object" id="gate-7" style="left:670px; top:230px; width:120px; height:240px; background:#4a1212; border:4px solid #9c2424;" onclick="triggerExitMechanism()">
+                <div style="font-size:12px; text-align:center; margin-top:100px; color:#ff8080;">제단 홈통</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "종묘 신위", q: "향연기가 피어오릅니다.<br>'종묘제례악에서 역대 왕들의 문덕을 찬양하는 음악과 무용의 명칭은?'", options: [{text:"1. 보태평 (문무)", correct:true},{text:"2. 정대업 (무무)", correct:false}], successMsg: "신위 뒤편에서 【붉은 부적 패】 조각이 떨어집니다.", txt: "신위:【획득】" },
+            obj2: { title: "거대한 편종", q: "종을 두드리자 웅장한 진동이 옵니다.<br>'종묘제례악에서 무공(군사적 공조)을 찬양할 때 추는 무무(武舞)에서 무원들이 손에 드는 대표적 무구는?'", options: [{text:"1. 나무 도끼와 칼", correct:true},{text:"2. 깃털과 피리", correct:false}], successMsg: "종 안쪽벽에 부적 패 홈이 조각됩니다.", txt: "편종:【완료】" },
+            obj3: { title: "축(🪵)", q: "네모진 나무 상자 장치입니다.<br>'국악 합주 시작을 알리며 방망이로 통 밑바닥을 세 번 내리치는 타악기는?'", options: [{text:"1. 어", correct:false},{text:"2. 축", correct:true}], successMsg: "나무 뚜껑이 열리며 장치가 활성화됩니다.", txt: "축:【완료】" },
+            obj4: { title: "어(🐯)", q: "호랑이 모양의 나무 악기입니다.<br>'음악의 마침을 알리며 톱날 같은 등줄기를 긁어 소리 내는 타악기는?'", options: [{text:"1. 어", correct:true},{text:"2. 박", correct:false}], successMsg: "호랑이 머리가 돌아가며 제단의 잠금이 느슨해집니다.", txt: "어:【완료】" }
+        }
+    },
+    8: {
+        name: "ROOM 8 : 연희자의 마당 (풍물놀이와 진풀이)",
+        bg: "linear-gradient(to bottom, #302d1d 0%, #1a180e 100%)",
+        escapeType: "DIAL_LOCK",
+        answer: "4132",
+        html: `
+            <div class="object" style="left:390px; top:70px; font-size:55px;" onclick="openQuiz('obj1')">👑</div>
+            <div class="object" style="left:110px; top:360px; font-size:50px;" onclick="openQuiz('obj2')">🥁</div>
+            <div class="object" style="left:420px; top:420px; font-size:45px;" onclick="openQuiz('obj3')">🧣</div>
+            <div class="object" style="left:160px; top:110px; font-size:50px;" onclick="openQuiz('obj4')">🎪</div>
+            <div class="object" id="gate-8" style="left:670px; top:230px; width:130px; height:240px; background:#292416; border:5px double #f2cc41;" onclick="triggerExitMechanism()">
+                <div style="font-size:16px; text-align:center; margin-top:100px;">🎡</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "상모 모자", q: "모자의 긴 종이띠가 회전합니다.<br>'사물놀이 구성 악기 4가지(꽹과리, 징, 장구, 북) 중 땅의 성질이자 구름을 상징하는 악기는?'", options: [{text:"1. 북", correct:true},{text:"2. 징", correct:false}], successMsg: "상모 깃대에 숫자 '4'가 적혀있습니다.", txt: "상모:【4】" },
+            obj2: { title: "징", q: "징이 깊게 울립니다.<br>'풍물놀이 대형 중 모든 연희자들이 일렬로 꼬리를 물고 나선형으로 감아 들어가는 대표적 진풀이는?'", options: [{text:"1. 을자진", correct:false},{text:"2. 멍석말이진", correct:true}], successMsg: "징 채 자루에 숫자 '1'이 각인됩니다.", txt: "징:【1】" },
+            obj3: { title: "삼색 띠", q: "노랑, 파랑, 빨강의 천이 엮여있습니다.<br>'국악의 대표적 특징으로, 박자가 서양처럼 규칙적이고 기계적이지 않고 유연하게 밀고 당기는 호흡의 리듬감을 무엇이라 하는가?'", options: [{text:"1. 고포 박자", correct:false},{text:"2. 박의 신축성(숨지기)", correct:true}], successMsg: "매듭 끝자락에 숫자 '3'이 매겨져 있습니다.", txt: "천:【3】" },
+            obj4: { title: "포장막 상자", q: "상자 내부가 열립니다.<br>'풍물 연희 중 소고를 든 연주자들이 몸을 뒤집으며 공중 도약하는 전통 신체 표현 테크닉은?'", options: [{text:"1. 자반뒤집기", correct:true},{text:"2. 발디딤새", correct:false}], successMsg: "상자 바닥에 숫자 '2'가 나타납니다.", txt: "상자:【2】" }
+        }
+    },
+    9: {
+        name: "ROOM 9 : 가객의 밀실 (정가와 시조)",
+        bg: "linear-gradient(to bottom, #1d2b30 0%, #0d1417 100%)",
+        escapeType: "SECRET_WALL", // 비밀 벽면 클릭 파쇄 탈출형
+        html: `
+            <div class="object" style="left:380px; top:60px; font-size:50px;" onclick="openQuiz('obj1')">🪵</div>
+            <div class="object" style="left:120px; top:360px; font-size:45px;" onclick="openQuiz('obj2')">🪕</div>
+            <div class="object" style="left:410px; top:420px; font-size:40px;" onclick="openQuiz('obj3')">🕯️</div>
+            <div class="object" style="left:150px; top:110px; font-size:45px;" onclick="openQuiz('obj4')">🏺</div>
+            <div class="object" id="gate-9" style="left:660px; top:210px; width:140px; height:260px; background:#1b2326; border-left:4px solid #334347;" onclick="triggerExitMechanism()">
+                <div style="font-size:12px; text-align:center; color:#5da1b5; margin-top:115px;">균열된 가벽</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "오동나무 거문고 탁자", q: "거문고 술대가 굴러떨어집니다.<br>'조선 시대 선비들이 풍류방에서 부르던 고상하고 정제된 예술 가창 장르(가곡, 가사, 시조)를 통틀어 무엇이라 하는가?'", options: [{text:"1. 정가 (正歌)", correct:true},{text:"2. 민요 (民謠)", correct:false}], successMsg: "거문고 괘 뒤쪽 가벽에 굵은 실금 균열이 생깁니다.", txt: "탁자:【완료】" },
+            obj2: { title: "양금", q: "철사 줄이 연결된 악기입니다.<br>'전통 국악기 중 유일하게 명주실이나 대나무가 아닌, '철사' 줄을 두드려 소리 내는 타악기 겸 현악기는?'", options: [{text:"1. 양금", correct:true},{text:"2. 향비파", correct:false}], successMsg: "철사 파동이 벽면을 때려 균열을 확산시킵니다.", txt: "양금:【완료】" },
+            obj3: { title: "청색 촉대", q: "심지가 깊게 타들어 갑니다.<br>'시조창을 부를 때 반주 악기 없이 무릎을 치며 박자를 맞추는 국악식 신체 타격 기법 명칭은?'", options: [{text:"1. 무릎박", correct:true},{text:"2. 장단치기", correct:false}], successMsg: "촛농이 바닥 스위치 구멍으로 흘러들어 가벽의 고정장치를 풉니다.", txt: "촉대:【완료】" },
+            obj4: { title: "하얀 청자", q: "도자기 표면 문양이 변화합니다.<br>'전통 가곡 연창 시, 남창과 여창이 한 곡씩 번갈아 부르다가 마지막에 남녀가 함께 합창으로 마무리하는 피날레 곡의 이름은?'", options: [{text:"1. 태평가", correct:true},{text:"2. 초수대엽", correct:false}], successMsg: "청자가 진동하며 가벽의 모든 잠금 고리가 완전히 파손됩니다.", txt: "청자:【완료】" }
+        }
+    },
+    10: {
+        name: "ROOM 10 : 환상의 종착지 (국악의 미래와 본질)",
+        bg: "linear-gradient(to bottom, #1c1c1c 0%, #050505 100%)",
+        escapeType: "FINAL_LEVER", // 최종 비밀번호 입력 및 레버 가동형
+        answer: "1357",
+        html: `
+            <div class="object" style="left:380px; top:60px; font-size:55px;" onclick="openQuiz('obj1')">🌀</div>
+            <div class="object" style="left:110px; top:360px; font-size:50px;" onclick="openQuiz('obj2')">🔔</div>
+            <div class="object" style="left:420px; top:420px; font-size:45px;" onclick="openQuiz('obj3')">👑</div>
+            <div class="object" style="left:160px; top:110px; font-size:50px;" onclick="openQuiz('obj4')">📜</div>
+            <div class="object" id="gate-10" style="left:670px; top:260px; width:120px; height:180px; background:#282828; border:4px solid #bfa34c; border-radius:10px;" onclick="triggerExitMechanism()">
+                <div id="final-lever" style="font-size:40px; text-align:center; margin-top:20px; transition:0.4s;">🕹️</div>
+                <div style="font-size:11px; text-align:center; color:#bfa34c; margin-top:10px;">MASTER LEVER</div>
+            </div>
+        `,
+        quizzes: {
+            obj1: { title: "공간의 소용돌이", q: "시공간의 파편이 튀어 오릅니다.<br>'전통 국악 선율의 가장 큰 매력으로, 고정된 음을 연주하지 않고 음을 위아래로 흔들거나(농음), 밀어 올리고(추성), 흘러내리게(퇴성) 표현하는 장식음 기법은?'", options: [{text:"1. 시김새", correct:true},{text:"2. 다이내믹 피치", correct:false}], successMsg: "소용돌이 중심에 밝은 숫자 '1'이 응결됩니다.", txt: "소용돌이:【1】" },
+            obj2: { title: "운라", q: "구름 모양 틀에 달린 미니 징들이 흔들립니다.<br>'틀에 고정된 10개의 작은 황동 징을 나무망치로 때려 화려한 음고를 연주하는 전통 타악기는?'", options: [{text:"1. 운라", correct:true},{text:"2. 향발", correct:false}], successMsg: "가장 높은 징 표면에 숫자 '3'이 투사됩니다.", txt: "운라:【3】" },
+            obj3: { title: "수제천의 보관함", q: "보관함이 금빛 광휘를 뿜어냅니다.<br>'백제 가요 정읍사의 선율에서 기원하여, 궁중 연회와 왕의 행차에 연주되던 가장 장엄하고 유구한 전통 관악 합주곡은?'", options: [{text:"1. 수제천", correct:true},{text:"2. 영산회상", correct:false}], successMsg: "보관함 경첩 자리에 숫자 '5'가 조각됩니다.", txt: "보관함:【5】" },
+            obj4: { title: "호수의 마지막 예언서", q: "예언서의 마지막 문장입니다.<br>'국악에서 여러 악기가 연주할 때 주선율을 연주하면서도, 각 악기의 고유한 음역과 특성에 맞추어 자유로운 장식음을 동시에 파생시켜 연주하는 헤테로포니적 합주 기법은?'", options: [{text:"1. 연음 형식 (또는 연음법)", correct:true},{text:"2. 대위법 배치", correct:false}], successMsg: "피날레 활자 위에 숫자 '7'이 번져납니다.", txt: "예언서:【7】" }
+        }
+    }
+};
+
+function loadRoom(roomNum) {
+    currentRoom = roomNum;
+    hasSpecialItem = false;
+    inventoryStatus = { obj1: false, obj2: false, obj3: false, obj4: false };
+    
+    const stage = roomDesigns[roomNum];
+    roomContainer.style.background = stage.bg;
+    roomIndicator.innerText = stage.name;
+    roomObjectsZone.innerHTML = stage.html;
+    
+    // UI 초기화
+    for(let i = 1; i <= 4; i++) {
+        const slot = document.getElementById(`slot${i}`);
+        slot.innerHTML = "-";
+        slot.style.backgroundColor = "#191c15";
+        slot.style.borderColor = "#282d22";
+    }
+    itemSlot.innerHTML = "Empty";
+    itemSlot.className = "inv-slot";
+    itemSlot.onclick = null;
+    
+    // 방별 가이드 메시지 분기
+    if (roomNum === 1) msgBox.innerHTML = "제 1의 방: 사물 4개를 조사하여 획득한 암호로 우측 문의 자물쇠를 푸십시오.";
+    else if (roomNum === 2) msgBox.innerHTML = "제 2의 방: 수수께끼를 모두 풀고 아이템 칸에 생성된 【황금 열쇠】를 챙겨 문을 클릭하십시오.";
+    else if (roomNum === 3) msgBox.innerHTML = "제 3의 방: 진혼이 끝나고 열린 바닥의 【지하 탈출구🕳️】 장치를 즉시 클릭해 아래로 도망치십시오.";
+    else if (roomNum === 4) msgBox.innerHTML = "제 4의 방: 대나무 숲의 울림을 모아 주문 【얼씨구좋다】를 완성한 뒤 대나무 결계문에 타이핑하십시오.";
+    else if (roomNum === 5) msgBox.innerHTML = "제 5의 방: 모은 숫자로 비밀 콘솔 다이얼을 연동하여 은신처 문을 개방하십시오.";
+    else if (roomNum === 6) msgBox.innerHTML = "제 6의 방: 모든 율명 장치들을 활성화하여 거울 빛을 굴절시킨 뒤, 【우측의 거울 틈새】를 터치해 통과하십시오.";
+    else if (roomNum === 7) msgBox.innerHTML = "제 7의 방: 퍼즐 단서를 모아 아이템 칸에 획득한 【붉은 부적 패】를 우측 제단 문 홈통에 끼워 넣으십시오.";
+    else if (roomNum === 8) msgBox.innerHTML = "제 8의 방: 풍물 마당의 연희 대형 숫자를 조합해 자물쇠 다이얼을 해제하십시오.";
+    else if (roomNum === 9) msgBox.innerHTML = "제 9의 방: 정가의 진동으로 가벽을 균열시켰습니다. 모든 조사가 끝나면 【우측 가벽】을 직접 터치해 격파하십시오.";
+    else if (roomNum === 10) msgBox.innerHTML = "제 10의 방: 최종 마스터 비밀번호를 분석해 입력한 후, 우측의 레버 콘솔을 가동하십시오.";
+}
+
+function openQuiz(key) {
+    currentActiveKey = key;
+    const stage = roomDesigns[currentRoom];
+    const qData = stage.quizzes[key];
+
+    if (inventoryStatus[key]) {
+        msgBox.innerHTML = "이미 흔적을 확인한 오브젝트입니다.";
+        return;
+    }
+
+    document.getElementById("modal-title").innerText = qData.title;
+    document.getElementById("modal-q").innerHTML = qData.q;
+    document.getElementById("modal-input-zone").style.display = "none";
+    
+    const optContainer = document.getElementById("modal-options");
+    optContainer.style.display = "flex";
+    optContainer.innerHTML = "";
+
+    qData.options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.innerText = opt.text;
+        btn.onclick = function() { checkAnswer(opt.correct); };
+        optContainer.appendChild(btn);
+    });
+
+    document.getElementById("quizModal").style.display = "flex";
+}
+
+function checkAnswer(isCorrect) {
+    const stage = roomDesigns[currentRoom];
+    const qData = stage.quizzes[currentActiveKey];
+    
+    let slotIndex = 1;
+    if (currentActiveKey === "obj1") slotIndex = 1;
+    if (currentActiveKey === "obj2") slotIndex = 2;
+    if (currentActiveKey === "obj3") slotIndex = 3;
+    if (currentActiveKey === "obj4") slotIndex = 4;
+
+    if (isCorrect) {
+        msgBox.innerHTML = qData.successMsg;
+        inventoryStatus[currentActiveKey] = true;
+        
+        const slot = document.getElementById(`slot${slotIndex}`);
+        slot.innerHTML = qData.txt;
+        slot.style.backgroundColor = "#2d3824";
+        slot.style.borderColor = "#9c9168";
+        
+        closeModal();
+        evaluateRoomCompletion();
+    } else {
+        msgBox.innerHTML = "틀렸습니다. 공간의 공기가 서늘해집니다. 다시 생각해보십시오.";
+        closeModal();
+    }
+}
+
+function evaluateRoomCompletion() {
+    if (inventoryStatus.obj1 && inventoryStatus.obj2 && inventoryStatus.obj3 && inventoryStatus.obj4) {
+        const stage = roomDesigns[currentRoom];
+        
+        if (stage.escapeType === "DIAL_LOCK") {
+            msgBox.innerHTML = `모든 단서 수집 완료. 결합 번호 코드를 우측 탈출 장치에 입력하십시오.`;
+        } 
+        else if (stage.escapeType === "USE_ITEM") {
+            if (currentRoom === 2) {
+                msgBox.innerHTML = "완료! 아이템 슬롯에 【황금 열쇠🔑】가 주어졌습니다. 문을 클릭해 탈출하세요.";
+                hasSpecialItem = true;
+                itemSlot.innerHTML = "🔑";
+                itemSlot.className = "inv-slot has-item";
+            }
+        } 
+        else if (stage.escapeType === "FREE_PASS") {
+            msgBox.innerHTML = "석굴 장치가 가동되었습니다. 바닥의 【지하 통로 장치🕳️】를 누르면 즉시 내려갑니다.";
+        } 
+        else if (stage.escapeType === "SPELL_ENTRY") {
+            msgBox.innerHTML = "주문 조합이 성사되었습니다: 【얼씨구좋다】. 우측 결계문을 눌러 텍스트 주문을 타이핑하십시오.";
+        }
+        else if (stage.escapeType === "MIRROR_REFLECT") {
+            msgBox.innerHTML = "모든 반사경 정렬 완료! 레이저 빛이 문 틈을 녹였습니다. 우측 【거울의 틈새】를 눌러 통과하세요.";
+        }
+        else if (stage.escapeType === "GET_PIECE") {
+            msgBox.innerHTML = "제단 부속품이 결합되어 아이템 칸에 【붉은 부적 패🏮】가 나타났습니다. 우측 제단 문을 눌러 장착하십시오.";
+            hasSpecialItem = true;
+            itemSlot.innerHTML = "🏮";
+            itemSlot.className = "inv-slot has-item";
+        }
+        else if (stage.escapeType === "SECRET_WALL") {
+            msgBox.innerHTML = "정가의 공명이 가벽을 완전히 박살 내기 직전입니다. 【우측의 균열된 가벽】을 마우스로 클릭해 부수십시오.";
+        }
+        else if (stage.escapeType === "FINAL_LEVER") {
+            msgBox.innerHTML = `마지막 조합 코드가 구성되었습니다. 비밀번호는 【${stage.answer}】 입니다. 레버 장치를 클릭해 입력하십시오!`;
+        }
+    }
+}
+
+function triggerExitMechanism() {
+    if (!(inventoryStatus.obj1 && inventoryStatus.obj2 && inventoryStatus.obj3 && inventoryStatus.obj4)) {
+        msgBox.innerHTML = "아직 이 방의 모든 국악 수수께끼를 해결하지 못해 탈출 기믹이 먹통입니다.";
+        return;
+    }
+
+    const stage = roomDesigns[currentRoom];
+
+    if (stage.escapeType === "DIAL_LOCK" || stage.escapeType === "FINAL_LEVER") {
+        document.getElementById("modal-title").innerText = "다이얼 비밀번호 제어장치";
+        document.getElementById("modal-q").innerHTML = "수집한 단서들을 유기적으로 결합한 4자리 암호 코드를 입력하시오.";
+        document.getElementById("modal-options").style.display = "none";
+        document.getElementById("modal-input-zone").style.display = "block";
+        document.getElementById("escape-code-input").value = "";
+        
+        document.getElementById("modal-submit-btn").onclick = function() {
+            const val = document.getElementById("escape-code-input").value.trim();
+            if(val === stage.answer) {
+                closeModal();
+                if (stage.escapeType === "FINAL_LEVER") {
+                    document.getElementById("final-lever").style.transform = "rotateX(180deg)";
+                    msgBox.innerHTML = "콘솔 마스터 레버가 젖혀지며 공간의 막이 완전히 붕괴됩니다...";
+                    setTimeout(executeFinalClearEnding, 1500);
+                } else {
+                    msgBox.innerHTML = "철컥! 올바른 코드입니다. 잠금이 풀려 다음 미궁으로 진행합니다.";
+                    proceedToNextRoom();
+                }
+            } else {
+                msgBox.innerHTML = "번호가 맞지 않아 고정 장치가 꿈쩍도 하지 않습니다.";
+                closeModal();
+            }
+        };
+        document.getElementById("quizModal").style.display = "flex";
+    }
+    else if (stage.escapeType === "USE_ITEM") {
+        if (hasSpecialItem) {
+            msgBox.innerHTML = "인벤토리의 황금 열쇠를 홈에 매칭했습니다. 철문이 열립니다.";
+            proceedToNextRoom();
+        } else {
+            msgBox.innerHTML = "장치에 매칭할 아이템이 인벤토리에 없습니다.";
+        }
+    }
+    else if (stage.escapeType === "FREE_PASS") {
+        msgBox.innerHTML = "쿠르릉! 지하 뚜껑이 밀려나며 다음 구조의 방으로 즉시 추락합니다.";
+        proceedToNextRoom();
+    }
+    else if (stage.escapeType === "SPELL_ENTRY") {
+        document.getElementById("modal-title").innerText = "텍스트 주문 해제막";
+        document.getElementById("modal-q").innerHTML = "대나무 숲의 바람이 속삭여준 4글자의 국악 추임새 주문을 정확히 공입하십시오.";
+        document.getElementById("modal-options").style.display = "none";
+        document.getElementById("modal-input-zone").style.display = "block";
+        document.getElementById("escape-code-input").value = "";
+        
+        document.getElementById("modal-submit-btn").onclick = function() {
+            const val = document.getElementById("escape-code-input").value.trim();
+            if(val === "얼씨구좋다") {
+                closeModal();
+                msgBox.innerHTML = "대나무들의 통곡이 멈추며 길이 열립니다. 제 5의 공간으로 진입합니다.";
+                proceedToNextRoom();
+            } else {
+                msgBox.innerHTML = "부적이 거친 광풍을 내뿜으며 타이핑을 거부합니다.";
+                closeModal();
+            }
+        };
+        document.getElementById("quizModal").style.display = "flex";
+    }
+    else if (stage.escapeType === "MIRROR_REFLECT") {
+        msgBox.innerHTML = "거울이 뿜어내는 틈새의 왜곡 속으로 몸을 던집니다. 제 7의 사당으로 연결됩니다.";
+        proceedToNextRoom();
+    }
+    else if (stage.escapeType === "GET_PIECE") {
+        if(hasSpecialItem) {
+            msgBox.innerHTML = "붉은 부적 패를 홈에 끼우자, 제단 뒷벽이 양옆으로 장엄하게 갈라집니다.";
+            proceedToNextRoom();
+        } else {
+            msgBox.innerHTML = "제단 홈에 박아넣을 부적 조각 아이템이 부족합니다.";
+        }
+    }
+    else if (stage.escapeType === "SECRET_WALL") {
+        msgBox.innerHTML = "와작-! 균열된 가벽을 밀치자 벽 전체가 모래처럼 부서지며 숨겨진 통로가 드러납니다.";
+        proceedToNextRoom();
+    }
+}
+
+function proceedToNextRoom() {
+    currentRoom++;
+    loadRoom(currentRoom);
+}
+
+function executeFinalClearEnding() {
+    roomContainer.innerHTML = `
+        <div style="width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#000; color:#fff; text-align:center;">
+            <h2 style="color:#bfa34c; letter-spacing:5px; font-size:24px; text-shadow:0 0 12px #bfa34c;">THE GREAT ESCAPE : 소리의 해방</h2>
+            <p style="font-size:13px; line-height:1.9; color:#858f77; max-width:620px; padding:0 20px;">
+                10개의 겹겹이 닫혀 있던 국악의 미궁 차원이 마침내 완전한 주파수를 찾고 허공으로 흩어집니다.<br><br>
+                당신이 복원해 낸 장단, 시김새, 율명, 토리, 그리고 수제천의 심오한 음악적 유산들은 호수의 뒤틀린 시공간을 치유하고 현실의 차원으로 통하는 영원의 통로를 구축해 냈습니다.<br><br>
+                안개가 걷히고, 멀리서 동이 터 오는 새벽녘의 태평소 대풍류 가락이 당신의 해방을 축복합니다.
+            </p>
+            <p style="color:#3d4234; font-size:11px; margin-top:20px;">The memory of Gugak echoes within the lake forever.</p>
+        </div>
+    `;
+    msgBox.innerHTML = "🎉 축하합니다! 10개의 유기적인 모든 미궁을 돌파하고 국악 방탈출 게임을 완벽하게 마스터하셨습니다!";
+}
+
+function closeModal() {
+    document.getElementById("quizModal").style.display = "none";
+}
+
+// 최초 1번 미궁 자동 기동
+loadRoom(1);
+</script>
+</body>
+</html>
